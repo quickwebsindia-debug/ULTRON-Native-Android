@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     if (!spoken.isNullOrBlank()) {
                         onVoiceText?.invoke(spoken)
-                        onVoiceState?.invoke("VOICE CAPTURED")
+                        handleVoiceCommand(spoken)
                     } else onVoiceState?.invoke("NO SPEECH DETECTED")
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
@@ -151,9 +151,38 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun handleVoiceCommand(spokenText: String) {
+        onVoiceState?.invoke("UNDERSTANDING COMMAND")
+        val command = com.ultron.assistant.commands.CommandParser.parse(spokenText)
+        val result = com.ultron.assistant.commands.AndroidCommandExecutor(this).execute(command)
+        when (result) {
+            is com.ultron.assistant.commands.CommandResult.Success -> {
+                onVoiceState?.invoke("COMMAND EXECUTED")
+                say(result.spokenResponse)
+            }
+            is com.ultron.assistant.commands.CommandResult.NeedsConfirmation -> {
+                onVoiceState?.invoke("WAITING FOR CONFIRMATION")
+                say(result.spokenResponse)
+            }
+            is com.ultron.assistant.commands.CommandResult.Failure -> {
+                onVoiceState?.invoke("COMMAND NOT COMPLETED")
+                say(result.spokenResponse)
+            }
+        }
+    }
+
     private fun say(message: String) {
-        if (ttsReady) tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "ultron_reply")
-        else onVoiceState?.invoke("TEXT TO SPEECH NOT READY")
+        if (!ttsReady) {
+            onVoiceState?.invoke("TEXT TO SPEECH NOT READY")
+            return
+        }
+        val hindiLocale = Locale("hi", "IN")
+        val englishLocale = Locale("en", "IN")
+        val targetLocale = if (message.any { it in '\u0900'..'\u097F' }) hindiLocale else englishLocale
+        if (tts?.isLanguageAvailable(targetLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED >= TextToSpeech.LANG_AVAILABLE) {
+            tts?.language = targetLocale
+        }
+        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "ultron_reply")
     }
 
     override fun onDestroy() {
