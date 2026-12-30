@@ -222,9 +222,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 projection,
-                "\${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
-                arrayOf("%\${command.contactName}%"),
-                "\${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE NOCASE ASC"
+                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
+                arrayOf("%${command.contactName}%"),
+                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE NOCASE ASC"
             )?.use { cursor ->
                 val nameIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
                 val numberIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
@@ -249,7 +249,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
         if (matches.isEmpty()) {
             onVoiceState?.invoke("CONTACT NOT FOUND")
-            say("सर, \${command.contactName} नाम का contact नहीं मिला। नाम दोबारा बोलिए या contact सेव कीजिए।")
+            say("सर, ${command.contactName} नाम का contact नहीं मिला। नाम दोबारा बोलिए या contact सेव कीजिए।")
             return
         }
 
@@ -261,7 +261,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
 
         onVoiceState?.invoke("MULTIPLE CONTACTS FOUND")
-        val labels = candidates.map { "\${it.name}  •  \${maskPhone(it.number)}" }.toTypedArray()
+        val labels = candidates.map { "${it.name}  •  ${maskPhone(it.number)}" }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Choose WhatsApp contact")
             .setItems(labels) { _, which -> openWhatsAppDraft(candidates[which], command.message) }
@@ -275,7 +275,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private fun maskPhone(number: String): String {
         val digits = PhoneNumberUtils.normalizeNumber(number).trimStart('+')
-        return if (digits.length > 4) "•••• \${digits.takeLast(4)}" else digits
+        return if (digits.length > 4) "•••• ${digits.takeLast(4)}" else digits
     }
 
     private fun openWhatsAppDraft(contact: WhatsAppContact, message: String) {
@@ -288,7 +288,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
         if (internationalNumber.length !in 11..15) {
             onVoiceState?.invoke("CONTACT NUMBER NEEDS COUNTRY CODE")
-            say("सर, \${contact.name} के नंबर में country code स्पष्ट नहीं है। Contact में country code के साथ नंबर सेव कीजिए।")
+            say("सर, ${contact.name} के नंबर में country code स्पष्ट नहीं है। Contact में country code के साथ नंबर सेव कीजिए।")
             return
         }
         val encoded = java.net.URLEncoder.encode(message, "UTF-8")
@@ -304,7 +304,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         try {
             startActivity(intent)
             onVoiceState?.invoke("WHATSAPP DRAFT READY • SEND REQUIRES YOUR TAP")
-            say("जी सर, \${contact.name} के लिए message draft तैयार है। जाँचकर Send दबाइए।")
+            say("जी सर, ${contact.name} के लिए message draft तैयार है। जाँचकर Send दबाइए।")
         } catch (_: Exception) {
             onVoiceState?.invoke("WHATSAPP DRAFT FAILED")
             say("सर, WhatsApp message draft नहीं खुल पाया।")
