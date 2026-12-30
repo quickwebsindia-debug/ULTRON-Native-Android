@@ -72,6 +72,8 @@ object CommandParser {
         val match = Regex(
             """(?:whatsapp|whats app)\s+(?:message\s+)?(?:to\s+)?(\+?[\d][\d\s-]{6,18})\s+(?:saying|that says|message|bolo|likho)\s+(.+)"""
         ).find(text) ?: Regex(
+            """(?:whatsapp|whats app)\s+(?:par|pe)\s+(\+?[\d][\d\s-]{6,18})\s+(?:ko\s+)?(?:message|msg)\s+(?:bhejo|send karo|likho)\s+(.+)"""
+        ).find(text) ?: Regex(
             """(?:send|message)\s+(.+?)\s+on\s+(?:whatsapp|whats app)\s+(?:saying|that says)\s+(.+)"""
         ).find(text) ?: return null
 
