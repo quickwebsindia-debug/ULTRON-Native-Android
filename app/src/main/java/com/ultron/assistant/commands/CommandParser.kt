@@ -92,6 +92,8 @@ object CommandParser {
             Regex("""^(.+?)\s+ko\s+(?:whatsapp\s+)?(?:message|msg)\s+(?:bhejo|bhej do|send karo|likho|karo)\s+(.+)$"""),
             Regex("""^(?:whatsapp\s+(?:par|pe)\s+)?(.+?)\s+ko\s+(?:ek\s+)?message\s+(?:bhejo|bhej do|send karo)\s+(.+)$"""),
             Regex("""^(?:send|bhejo)\s+(?:a\s+)?whatsapp\s+message\s+to\s+(.+?)\s+(?:saying|that says)\s+(.+)$"""),
+            Regex("""^(.+?)\s+ko\s+whatsapp\s+(?:bhejo|bhej do|message bhejo)\s*[:,-]?\s*(.+)$"""),
+            Regex("""^(.+?)\s+ko\s+whatsapp\s+par\s+(?:message|msg)\s+(?:bhejo|bhej do|send karo)\s+(.+)$"""),
             Regex("""^(.+?)\s+ko\s+whatsapp\s+karo\s*[:,-]?\s*(.+)$""")
         )
         for (pattern in patterns) {
