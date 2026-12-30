@@ -5,6 +5,10 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.android.chrome" />
     </queries>
     <application
         android:allowBackup="false"
