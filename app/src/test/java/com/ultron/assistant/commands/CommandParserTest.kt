@@ -54,6 +54,13 @@ class CommandParserTest {
     }
 
     @Test
+    fun rejectsWhatsAppNumbersWithoutCountryCode() {
+        assertTrue(
+            CommandParser.parse("WhatsApp message to 9876543210 saying hello") is UltronCommand.Unknown
+        )
+    }
+
+    @Test
     fun unsupportedCommandsRemainUnknown() {
         assertEquals(
             UltronCommand.Unknown("do something impossible"),
