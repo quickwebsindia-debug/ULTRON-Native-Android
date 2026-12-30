@@ -27,8 +27,8 @@ object CommandParser {
         val text = normalize(rawText)
         if (text.isBlank()) return UltronCommand.Unknown(rawText)
 
+        parseWhatsAppContact(rawText)?.let { return it }
         parseWhatsAppDraft(text)?.let { return it }
-        parseWhatsAppContact(text)?.let { return it }
         parseTimer(text)?.let { return it }
         parseYouTubeSearch(text)?.let { return it }
         parseGoogleSearch(text)?.let { return it }
@@ -86,15 +86,18 @@ object CommandParser {
     }
 
 
-    private fun parseWhatsAppContact(text: String): UltronCommand.DraftWhatsAppToContact? {
-        val cleaned = text.removePrefix("ultron ").removePrefix("hey ultron ").trim()
+    private fun parseWhatsAppContact(rawText: String): UltronCommand.DraftWhatsAppToContact? {
+        val cleaned = rawText.trim().replace(
+            Regex("""^\s*(?:hey\s+)?ultron[\s,:-]+""", RegexOption.IGNORE_CASE),
+            ""
+        ).trim()
         val patterns = listOf(
-            Regex("""^(.+?)\s+ko\s+(?:whatsapp\s+)?(?:message|msg)\s+(?:bhejo|bhej do|send karo|likho|karo)\s+(.+)$"""),
-            Regex("""^(?:whatsapp\s+(?:par|pe)\s+)?(.+?)\s+ko\s+(?:ek\s+)?message\s+(?:bhejo|bhej do|send karo)\s+(.+)$"""),
-            Regex("""^(?:send|bhejo)\s+(?:a\s+)?whatsapp\s+message\s+to\s+(.+?)\s+(?:saying|that says)\s+(.+)$"""),
-            Regex("""^(.+?)\s+ko\s+whatsapp\s+(?:bhejo|bhej do|message bhejo)\s*[:,-]?\s*(.+)$"""),
-            Regex("""^(.+?)\s+ko\s+whatsapp\s+par\s+(?:message|msg)\s+(?:bhejo|bhej do|send karo)\s+(.+)$"""),
-            Regex("""^(.+?)\s+ko\s+whatsapp\s+karo\s*[:,-]?\s*(.+)$""")
+            Regex("""^(.+?)\s+ko\s+(?:whatsapp\s+)?(?:message|msg)\s+(?:bhejo|bhej do|send karo|likho|karo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
+            Regex("""^(?:whatsapp\s+(?:par|pe)\s+)?(.+?)\s+ko\s+(?:ek\s+)?message\s+(?:bhejo|bhej do|send karo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
+            Regex("""^(?:send|bhejo)\s+(?:a\s+)?whatsapp\s+message\s+to\s+(.+?)\s+(?:saying|that says)\s+(.+)$""", RegexOption.IGNORE_CASE),
+            Regex("""^(.+?)\s+ko\s+whatsapp\s+(?:bhejo|bhej do|message bhejo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
+            Regex("""^(.+?)\s+ko\s+whatsapp\s+par\s+(?:message|msg)\s+(?:bhejo|bhej do|send karo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
+            Regex("""^(.+?)\s+ko\s+whatsapp\s+karo\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE)
         )
         for (pattern in patterns) {
             val match = pattern.find(cleaned) ?: continue
@@ -102,7 +105,7 @@ object CommandParser {
             val message = match.groupValues[2].trim().trim('"', '\'')
             if (name.isNotBlank() && message.isNotBlank() &&
                 name.length <= 80 && name.none { it.isDigit() }) {
-                return UltronCommand.DraftWhatsAppToContact(name, message)
+                return UltronCommand.DraftWhatsAppToContact(name.lowercase(Locale.ROOT), message)
             }
         }
         return null
