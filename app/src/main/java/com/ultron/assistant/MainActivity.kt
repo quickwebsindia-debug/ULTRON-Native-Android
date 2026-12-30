@@ -222,8 +222,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 projection,
-                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
-                arrayOf("%${command.contactName}%"),
+                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ? ESCAPE '\\'",
+                arrayOf("%${escapeLike(command.contactName)}%"),
                 "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE NOCASE ASC"
             )?.use { cursor ->
                 val nameIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
@@ -232,7 +232,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                     val name = cursor.getString(nameIndex).orEmpty()
                     val number = cursor.getString(numberIndex).orEmpty()
                     if (name.isNotBlank() && number.isNotBlank() &&
-                        matches.none { PhoneNumberUtils.normalizeNumber(it.number) == PhoneNumberUtils.normalizeNumber(number) }) {
+                        matches.none { it.name.equals(name, ignoreCase = true) && PhoneNumberUtils.normalizeNumber(it.number) == PhoneNumberUtils.normalizeNumber(number) }) {
                         matches.add(WhatsAppContact(name, number))
                     }
                 }
@@ -272,6 +272,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             .show()
         say("सर, इस नाम से एक से ज़्यादा contacts मिले हैं। सही contact चुनिए।")
     }
+
+    private fun escapeLike(value: String): String =
+        value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     private fun maskPhone(number: String): String {
         val digits = PhoneNumberUtils.normalizeNumber(number).trimStart('+')
