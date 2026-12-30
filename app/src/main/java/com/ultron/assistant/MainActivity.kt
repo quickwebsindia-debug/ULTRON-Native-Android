@@ -90,7 +90,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         ttsReady = status == TextToSpeech.SUCCESS
-        if (ttsReady) tts?.language = Locale.getDefault()
+        if (ttsReady) {
+            val hindi = Locale("hi", "IN")
+            val englishIndia = Locale("en", "IN")
+            val preferred = if ((tts?.isLanguageAvailable(hindi) ?: TextToSpeech.LANG_NOT_SUPPORTED) >= TextToSpeech.LANG_AVAILABLE) hindi else englishIndia
+            tts?.language = preferred
+        }
     }
 
     private fun requestListening() {
@@ -238,15 +243,15 @@ private fun UltronHome(
                 Spacer(Modifier.weight(1f))
                 StatusPill("SYSTEM ONLINE")
                 Spacer(Modifier.width(8.dp))
-                StatusPill("VOICE LOCAL")
+                StatusPill("MIC • TAP TO USE")
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 HudPanel(
                     title = if (selected == "VISUALS") "HOLOGRAM LAB" else "SYSTEM",
                     lines = if (selected == "VISUALS")
-                        listOf("SCENE / ORBITAL", "RENDER / HOLOGRAPHIC", "3D ENGINE / PLANNED")
-                    else listOf("CORE / READY", "MIC / TAP TO ACTIVATE", "SCREEN / NOT ACCESSED"),
+                        listOf("SCENE / ORBITAL WIREFRAME", "RENDER / TOUCH INTERACTIVE", "SATELLITE DATA / NOT CONNECTED")
+                    else listOf("CORE / READY", "MIC / USER INITIATED", "SCREEN / NEVER READ"),
                     modifier = Modifier.weight(1f)
                 )
                 Box(Modifier.weight(1.45f).fillMaxHeight(), contentAlignment = Alignment.Center) {
