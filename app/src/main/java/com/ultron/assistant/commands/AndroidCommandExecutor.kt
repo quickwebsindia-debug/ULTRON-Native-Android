@@ -18,22 +18,22 @@ class AndroidCommandExecutor(private val context: Context) {
                 is UltronCommand.SearchYouTube -> searchYouTube(command.query)
                 is UltronCommand.SetTimer -> setTimer(command.seconds)
                 is UltronCommand.Unknown -> CommandResult.Failure(
-                    "Maaf kijiye sir, yeh command abhi supported nahi hai. Aap ise doosre tareeke se bol sakte hain."
+                    "माफ़ कीजिए सर, यह कमांड अभी उपलब्ध नहीं है। आप इसे दूसरे तरीके से बोल सकते हैं।"
                 )
             }
         } catch (_: Exception) {
-            CommandResult.Failure("Sir, command execute nahi ho paayi. Kripya dobara try kijiye.")
+            CommandResult.Failure("सर, कमांड पूरी नहीं हो पाई। कृपया दोबारा कोशिश कीजिए।")
         }
     }
 
     private fun openApp(target: AppTarget): CommandResult {
         val launchIntent = context.packageManager.getLaunchIntentForPackage(target.packageName)
             ?: return CommandResult.Failure(
-                "Sir, ${target.displayName} is device par installed nahi mila."
+                "सर, इस डिवाइस पर ${target.displayName} इंस्टॉल नहीं मिला।"
             )
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(launchIntent)
-        return CommandResult.Success("Ji sir, ${target.displayName} khol raha hoon.")
+        return CommandResult.Success("जी सर, ${target.displayName} खोल रहा हूँ।")
     }
 
     private fun searchWeb(query: String): CommandResult {
@@ -50,7 +50,7 @@ class AndroidCommandExecutor(private val context: Context) {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
-        return CommandResult.Success("Ji sir, Google par $query search kar raha hoon.")
+        return CommandResult.Success("जी सर, Google पर $query खोज रहा हूँ।")
     }
 
     private fun searchYouTube(query: String): CommandResult {
@@ -60,7 +60,7 @@ class AndroidCommandExecutor(private val context: Context) {
             Uri.parse("https://www.youtube.com/results?search_query=$encoded")
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
-        return CommandResult.Success("Ji sir, YouTube par $query search kar raha hoon.")
+        return CommandResult.Success("जी सर, YouTube पर $query खोज रहा हूँ।")
     }
 
     private fun setTimer(seconds: Int): CommandResult {
@@ -70,7 +70,7 @@ class AndroidCommandExecutor(private val context: Context) {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         if (intent.resolveActivity(context.packageManager) == null) {
-            return CommandResult.Failure("Sir, is device par timer app available nahi hai.")
+            return CommandResult.Failure("सर, इस डिवाइस पर टाइमर ऐप उपलब्ध नहीं है।")
         }
         context.startActivity(intent)
         val spokenTime = when {
@@ -78,6 +78,6 @@ class AndroidCommandExecutor(private val context: Context) {
             seconds % 60 == 0 -> "${seconds / 60} minute"
             else -> "$seconds second"
         }
-        return CommandResult.Success("Ji sir, $spokenTime ka timer set karne ke liye khol raha hoon.")
+        return CommandResult.Success("जी सर, $spokenTime का टाइमर सेट करने के लिए खोल रहा हूँ।")
     }
 }
