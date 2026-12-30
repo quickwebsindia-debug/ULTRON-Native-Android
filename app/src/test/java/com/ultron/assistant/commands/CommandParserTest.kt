@@ -74,6 +74,23 @@ class CommandParserTest {
         )
     }
 
+
+    @Test
+    fun parsesNaturalHindiWhatsAppContactCommands() {
+        assertEquals(
+            UltronCommand.DraftWhatsAppToContact("राहुल", "कल शाम मिलना"),
+            CommandParser.parse("राहुल को मैसेज भेजो: कल शाम मिलना")
+        )
+        assertEquals(
+            UltronCommand.DraftWhatsAppToContact("मम्मी", "मैं घर आ रहा हूँ"),
+            CommandParser.parse("मम्मी को व्हाट्सएप पर मैसेज भेजो: मैं घर आ रहा हूँ")
+        )
+        assertEquals(
+            UltronCommand.DraftWhatsAppToContact("rahul", "Call me when free"),
+            CommandParser.parse("Rahul ko yeh message bhejo: Call me when free")
+        )
+    }
+
     @Test
     fun rejectsWhatsAppNumbersWithoutCountryCode() {
         assertTrue(
