@@ -33,10 +33,10 @@ object CommandParser {
         parseGoogleSearch(text)?.let { return it }
 
         val app = when {
-            Regex("""\b(you ?tube)\b""").containsMatchIn(text) -> AppTarget.YOUTUBE
-            Regex("""\b(whats ?app)\b""").containsMatchIn(text) -> AppTarget.WHATSAPP
-            Regex("""\bgoogle\b""").containsMatchIn(text) -> AppTarget.GOOGLE
-            Regex("""\b(chrome|browser)\b""").containsMatchIn(text) -> AppTarget.CHROME
+            listOf("youtube", "you tube", "यूट्यूब").any { text.contains(it) } -> AppTarget.YOUTUBE
+            listOf("whatsapp", "whats app", "व्हाट्सएप", "व्हाट्स ऐप").any { text.contains(it) } -> AppTarget.WHATSAPP
+            listOf("google", "गूगल").any { text.contains(it) } -> AppTarget.GOOGLE
+            listOf("chrome", "browser", "क्रोम").any { text.contains(it) } -> AppTarget.CHROME
             else -> null
         }
         if (app != null && (
@@ -50,11 +50,11 @@ object CommandParser {
     private fun parseTimer(text: String): UltronCommand.SetTimer? {
         if (!Regex("""\b(timer|countdown|alarm|lagao|laga do|set)\b""").containsMatchIn(text)) return null
         val duration = Regex(
-            """(?:(\d{1,4}|[a-z]+|[अ-ह]+)\s*(hours?|hrs?|hr|ghante?|घंटे?|minutes?|mins?|min|मिनट|seconds?|secs?|sec|सेकंड)\b)|(?:for\s+(\d{1,4}|[a-z]+|[अ-ह]+)\s*(hours?|hrs?|hr|ghante?|घंटे?|minutes?|mins?|min|मिनट|seconds?|secs?|sec|सेकंड)\b)"""
+            """(?:^|\\s)(\\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|ek|do|teen|char|chaar|paanch|panch|cheh|chhe|saat|aath|nau|das|gyarah|barah|pandrah|bees|tees|chaalis|pachaas|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|पंद्रह|बीस|तीस|चालीस|पचास)\\s*(hours?|hrs?|hr|ghante?|घंटे?|minutes?|mins?|min|मिनट|seconds?|secs?|sec|सेकंड)(?=\\s|$)"""
         ).find(text) ?: return null
 
-        val amountToken = duration.groupValues[1].ifBlank { duration.groupValues[3] }
-        val unit = duration.groupValues[2].ifBlank { duration.groupValues[4] }
+        val amountToken = duration.groupValues[1]
+        val unit = duration.groupValues[2]
         val amount = amountToken.toIntOrNull() ?: numbers[amountToken] ?: return null
         if (amount <= 0) return null
         val multiplier = when {
