@@ -71,19 +71,19 @@ object CommandParser {
 
     private fun parseWhatsAppDraft(rawText: String): UltronCommand.DraftWhatsAppMessage? {
         // Match case-insensitively, but retain the user's original message casing for the draft.
-        val text = rawText.trim().replace(Regex("""\\s+"""), " ")
-        if (!Regex("""\\b(whatsapp|whats app)\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) return null
+        val text = rawText.trim().replace(Regex("""\s+"""), " ")
+        if (!Regex("""\b(whatsapp|whats app)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) return null
         val match = Regex(
-            """^(?:send\\s+)?message\\s+(\\+?\\d[\\d -]{6,18}?)\\s+on\\s+(?:whatsapp|whats app)\\s+(?:saying|that says)\\s+(.+)$""",
+            """^(?:send\s+)?message\s+(\+?\d[\d -]{6,18}?)\s+on\s+(?:whatsapp|whats app)\s+(?:saying|that says)\s+(.+)$""",
             RegexOption.IGNORE_CASE
         ).find(text) ?: Regex(
-            """(?:whatsapp|whats app)\\s+(?:message\\s+)?(?:to\\s+)?(\\+?[\\d][\\d\\s-]{6,18})\\s+(?:saying|that says|message|bolo|likho)\\s+(.+)""",
+            """(?:whatsapp|whats app)\s+(?:message\s+)?(?:to\s+)?(\+?[\d][\d\s-]{6,18})\s+(?:saying|that says|message|bolo|likho)\s+(.+)""",
             RegexOption.IGNORE_CASE
         ).find(text) ?: Regex(
-            """(?:whatsapp|whats app)\\s+(?:par|pe)\\s+(\\+?[\\d][\\d\\s-]{6,18})\\s+(?:ko\\s+)?(?:message|msg)\\s+(?:bhejo|send karo|likho)\\s+(.+)""",
+            """(?:whatsapp|whats app)\s+(?:par|pe)\s+(\+?[\d][\d\s-]{6,18})\s+(?:ko\s+)?(?:message|msg)\s+(?:bhejo|send karo|likho)\s+(.+)""",
             RegexOption.IGNORE_CASE
         ).find(text) ?: Regex(
-            """(?:send|message)\\s+(.+?)\\s+on\\s+(?:whatsapp|whats app)\\s+(?:saying|that says)\\s+(.+)""",
+            """(?:send|message)\s+(.+?)\s+on\s+(?:whatsapp|whats app)\s+(?:saying|that says)\s+(.+)""",
             RegexOption.IGNORE_CASE
         ).find(text) ?: return null
 
