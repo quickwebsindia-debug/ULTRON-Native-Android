@@ -78,7 +78,7 @@ object CommandParser {
         val first = match.groupValues[1].trim()
         val second = match.groupValues[2].trim()
         val phone = first.filter { it.isDigit() }
-        if (phone.length !in 8..15 || second.isBlank()) return null
+        if (phone.length !in 11..15 || second.isBlank()) return null
         return UltronCommand.DraftWhatsAppMessage(phone, second)
     }
 
