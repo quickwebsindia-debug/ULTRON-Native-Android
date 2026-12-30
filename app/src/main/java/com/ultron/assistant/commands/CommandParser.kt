@@ -28,6 +28,7 @@ object CommandParser {
         if (text.isBlank()) return UltronCommand.Unknown(rawText)
 
         parseWhatsAppDraft(text)?.let { return it }
+        parseWhatsAppContact(text)?.let { return it }
         parseTimer(text)?.let { return it }
         parseYouTubeSearch(text)?.let { return it }
         parseGoogleSearch(text)?.let { return it }
@@ -82,6 +83,27 @@ object CommandParser {
         val phone = first.filter { it.isDigit() }
         if (phone.length !in 11..15 || second.isBlank()) return null
         return UltronCommand.DraftWhatsAppMessage(phone, second)
+    }
+
+
+    private fun parseWhatsAppContact(text: String): UltronCommand.DraftWhatsAppToContact? {
+        val cleaned = text.removePrefix("ultron ").removePrefix("hey ultron ").trim()
+        val patterns = listOf(
+            Regex("""^(.+?)\s+ko\s+(?:whatsapp\s+)?(?:message|msg)\s+(?:bhejo|bhej do|send karo|likho|karo)\s+(.+)$"""),
+            Regex("""^(?:whatsapp\s+(?:par|pe)\s+)?(.+?)\s+ko\s+(?:ek\s+)?message\s+(?:bhejo|bhej do|send karo)\s+(.+)$"""),
+            Regex("""^(?:send|bhejo)\s+(?:a\s+)?whatsapp\s+message\s+to\s+(.+?)\s+(?:saying|that says)\s+(.+)$"""),
+            Regex("""^(.+?)\s+ko\s+whatsapp\s+karo\s*[:,-]?\s*(.+)$""")
+        )
+        for (pattern in patterns) {
+            val match = pattern.find(cleaned) ?: continue
+            val name = match.groupValues[1].trim().trim('"', '\'')
+            val message = match.groupValues[2].trim().trim('"', '\'')
+            if (name.isNotBlank() && message.isNotBlank() &&
+                name.length <= 80 && name.none { it.isDigit() }) {
+                return UltronCommand.DraftWhatsAppToContact(name, message)
+            }
+        }
+        return null
     }
 
     private fun parseYouTubeSearch(text: String): UltronCommand.SearchYouTube? {
