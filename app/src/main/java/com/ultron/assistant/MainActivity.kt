@@ -3,6 +3,8 @@ package com.ultron.assistant
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.ContactsContract
+import android.telephony.PhoneNumberUtils
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -56,6 +58,18 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var onVoiceText: ((String) -> Unit)? = null
     private var onVoiceState: ((String) -> Unit)? = null
+    private var pendingWhatsAppMessage: String? = null
+
+    private val contactPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val message = pendingWhatsAppMessage
+        pendingWhatsAppMessage = null
+        val contactUri = result.data?.data
+        if (result.resultCode != RESULT_OK || contactUri == null || message.isNullOrBlank()) {
+            onVoiceState?.invoke("WHATSAPP CONTACT PICKER CANCELLED")
+            return@registerForActivityResult
+        }
+        openWhatsAppForPickedContact(contactUri, message)
+    }
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startListening() else onVoiceState?.invoke("MIC PERMISSION DENIED")
@@ -166,6 +180,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private fun handleVoiceCommand(spokenText: String) {
         onVoiceState?.invoke("UNDERSTANDING COMMAND")
         val command = com.ultron.assistant.commands.CommandParser.parse(spokenText)
+        if (command is com.ultron.assistant.commands.UltronCommand.DraftWhatsAppToContact) {
+            pendingWhatsAppMessage = command.message
+            onVoiceState?.invoke("WAITING FOR CONTACT SELECTION")
+            say("जी सर, ${command.contactName} को चुनने के लिए contacts खोल रहा हूँ।")
+            contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+            return
+        }
         val result = com.ultron.assistant.commands.AndroidCommandExecutor(this).execute(command)
         when (result) {
             is com.ultron.assistant.commands.CommandResult.Success -> {
@@ -180,6 +201,58 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 onVoiceState?.invoke("COMMAND NOT COMPLETED")
                 say(result.spokenResponse)
             }
+        }
+    }
+
+
+    private fun openWhatsAppForPickedContact(contactUri: android.net.Uri, message: String) {
+        var displayName = "selected contact"
+        var rawNumber: String? = null
+        val projection = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ContactsContract.CommonDataKinds.Phone.NUMBER
+        )
+        try {
+            contentResolver.query(contactUri, projection, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    displayName = cursor.getString(0) ?: displayName
+                    rawNumber = cursor.getString(1)
+                }
+            }
+        } catch (_: SecurityException) {
+            onVoiceState?.invoke("CONTACT ACCESS DENIED")
+            say("सर, चुने गए contact का नंबर पढ़ने की अनुमति नहीं मिली।")
+            return
+        }
+        val normalized = PhoneNumberUtils.normalizeNumber(rawNumber.orEmpty())
+        val internationalNumber = when {
+            rawNumber.orEmpty().trim().startsWith("+") -> normalized
+            normalized.length == 10 && Locale.getDefault().country.equals("IN", ignoreCase = true) -> "91$normalized"
+            normalized.length in 11..15 -> normalized
+            else -> ""
+        }
+        if (internationalNumber.length !in 11..15) {
+            onVoiceState?.invoke("CONTACT NUMBER NEEDS COUNTRY CODE")
+            say("सर, इस contact के नंबर में country code स्पष्ट नहीं है। Contact में country code के साथ नंबर सेव कीजिए।")
+            return
+        }
+        val encoded = java.net.URLEncoder.encode(message, "UTF-8")
+        val uri = android.net.Uri.parse("https://wa.me/$internationalNumber?text=$encoded")
+        val intent = Intent(Intent.ACTION_VIEW, uri)
+            .setPackage("com.whatsapp")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (intent.resolveActivity(packageManager) == null) {
+            onVoiceState?.invoke("WHATSAPP NOT AVAILABLE")
+            say("सर, इस डिवाइस पर WhatsApp उपलब्ध नहीं है।")
+            return
+        }
+        try {
+            startActivity(intent)
+            onVoiceState?.invoke("WHATSAPP DRAFT READY • SEND REQUIRES YOUR TAP")
+            say("जी सर, $displayName के लिए message draft तैयार है। जाँचकर Send दबाइए।")
+        } catch (_: Exception) {
+            onVoiceState?.invoke("WHATSAPP DRAFT FAILED")
+            say("सर, WhatsApp message draft नहीं खुल पाया।")
         }
     }
 
