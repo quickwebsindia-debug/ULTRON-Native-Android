@@ -1,6 +1,7 @@
 package com.ultron.assistant.commands
 
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
@@ -65,10 +66,11 @@ class AndroidCommandExecutor(private val context: Context) {
             putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        if (intent.resolveActivity(context.packageManager) == null) {
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
             return CommandResult.Failure("सर, इस डिवाइस पर टाइमर सेट करने वाला Clock ऐप उपलब्ध नहीं है।")
         }
-        context.startActivity(intent)
         val duration = when {
             seconds % 3600 == 0 -> "\${seconds / 3600} घंटे"
             seconds % 60 == 0 -> "\${seconds / 60} मिनट"
