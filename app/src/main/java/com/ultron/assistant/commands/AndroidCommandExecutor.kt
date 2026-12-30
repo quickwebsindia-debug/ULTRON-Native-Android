@@ -27,10 +27,10 @@ class AndroidCommandExecutor(private val context: Context) {
 
     private fun openApp(target: AppTarget): CommandResult {
         val launchIntent = context.packageManager.getLaunchIntentForPackage(target.packageName)
-            ?: return CommandResult.Failure("सर, इस डिवाइस पर \${target.displayName} इंस्टॉल नहीं मिला।")
+            ?: return CommandResult.Failure("सर, इस डिवाइस पर ${target.displayName} इंस्टॉल नहीं मिला।")
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(launchIntent)
-        return CommandResult.Success("जी सर, \${target.displayName} खोल रहा हूँ।")
+        return CommandResult.Success("जी सर, ${target.displayName} खोल रहा हूँ।")
     }
 
     private fun searchWeb(query: String): CommandResult {
@@ -72,8 +72,8 @@ class AndroidCommandExecutor(private val context: Context) {
             return CommandResult.Failure("सर, इस डिवाइस पर टाइमर सेट करने वाला Clock ऐप उपलब्ध नहीं है।")
         }
         val duration = when {
-            seconds % 3600 == 0 -> "\${seconds / 3600} घंटे"
-            seconds % 60 == 0 -> "\${seconds / 60} मिनट"
+            seconds % 3600 == 0 -> "${seconds / 3600} घंटे"
+            seconds % 60 == 0 -> "${seconds / 60} मिनट"
             else -> "$seconds सेकंड"
         }
         return CommandResult.Success("जी सर, $duration का टाइमर सेट करने का अनुरोध Clock ऐप को भेज दिया है।")
@@ -81,7 +81,7 @@ class AndroidCommandExecutor(private val context: Context) {
 
     private fun draftWhatsAppMessage(command: UltronCommand.DraftWhatsAppMessage): CommandResult {
         val encoded = URLEncoder.encode(command.message, StandardCharsets.UTF_8.name())
-        val uri = Uri.parse("https://wa.me/\${command.phoneNumber}?text=$encoded")
+        val uri = Uri.parse("https://wa.me/${command.phoneNumber}?text=$encoded")
         val intent = Intent(Intent.ACTION_VIEW, uri)
             .setPackage(AppTarget.WHATSAPP.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
