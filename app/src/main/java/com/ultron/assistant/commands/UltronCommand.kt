@@ -13,6 +13,7 @@ sealed class UltronCommand {
     data class SearchYouTube(val query: String) : UltronCommand()
     data class SetTimer(val seconds: Int) : UltronCommand()
     data class DraftWhatsAppMessage(val phoneNumber: String, val message: String) : UltronCommand()
+    data class DraftWhatsAppToContact(val contactName: String, val message: String) : UltronCommand()
     data class Unknown(val originalText: String) : UltronCommand()
 }
 
