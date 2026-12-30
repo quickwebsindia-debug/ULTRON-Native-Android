@@ -6,6 +6,10 @@ on:
     branches:
       - ultron-native-android
 
+concurrency:
+  group: ultron-native-android-build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
