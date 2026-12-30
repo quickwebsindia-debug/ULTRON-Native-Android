@@ -17,6 +17,10 @@ class AndroidCommandExecutor(private val context: Context) {
             is UltronCommand.SearchYouTube -> searchYouTube(command.query)
             is UltronCommand.SetTimer -> setTimer(command.seconds)
             is UltronCommand.DraftWhatsAppMessage -> draftWhatsAppMessage(command)
+            // Contact-name lookup is handled by MainActivity because it needs the runtime Contacts permission.
+            is UltronCommand.DraftWhatsAppToContact -> CommandResult.Failure(
+                "सर, पहले Contacts permission के साथ contact resolve करना होगा।"
+            )
             is UltronCommand.Unknown -> CommandResult.Failure(
                 "माफ़ कीजिए सर, यह कमांड अभी उपलब्ध नहीं है। आप इसे दूसरे तरीके से बोल सकते हैं।"
             )
