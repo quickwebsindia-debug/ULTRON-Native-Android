@@ -80,9 +80,13 @@ object CommandParser {
         hinglish.find(text)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }?.let {
             return UltronCommand.SearchWeb(it)
         }
-        val english = Regex("""(?:search|google)\s+(?:for\s+)?(.+?)(?:\s+on\s+google)?$""")
+        val googleSearch = Regex("""google\s+search\s+(?:for\s+)?(.+)$""")
+        googleSearch.find(text)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }?.let {
+            return UltronCommand.SearchWeb(it)
+        }
+        val english = Regex("""(?:search|find)\s+(?:for\s+)?(.+?)(?:\s+on\s+google)?$""")
         english.find(text)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }?.let {
-            if (it !in setOf("google", "something", "it")) return UltronCommand.SearchWeb(it)
+            return UltronCommand.SearchWeb(it)
         }
         return null
     }
