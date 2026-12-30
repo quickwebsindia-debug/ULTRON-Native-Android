@@ -28,7 +28,7 @@ object CommandParser {
         if (text.isBlank()) return UltronCommand.Unknown(rawText)
 
         // Parse explicit international-number drafts first so the contact-name matcher cannot shadow them.
-        parseWhatsAppDraft(text)?.let { return it }
+        parseWhatsAppDraft(rawText)?.let { return it }
         parseWhatsAppContact(rawText)?.let { return it }
         parseTimer(text)?.let { return it }
         parseYouTubeSearch(text)?.let { return it }
@@ -69,16 +69,22 @@ object CommandParser {
         return UltronCommand.SetTimer(total.toInt())
     }
 
-    private fun parseWhatsAppDraft(text: String): UltronCommand.DraftWhatsAppMessage? {
-        if (!Regex("""\b(whatsapp|whats app)\b""").containsMatchIn(text)) return null
+    private fun parseWhatsAppDraft(rawText: String): UltronCommand.DraftWhatsAppMessage? {
+        // Match case-insensitively, but retain the user's original message casing for the draft.
+        val text = rawText.trim().replace(Regex("""\\s+"""), " ")
+        if (!Regex("""\\b(whatsapp|whats app)\\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) return null
         val match = Regex(
-            """^(?:send\s+)?message\s+(\+?\d[\d -]{6,18}?)\s+on\s+(?:whatsapp|whats app)\s+(?:saying|that says)\s+(.+)$"""
+            """^(?:send\\s+)?message\\s+(\\+?\\d[\\d -]{6,18}?)\\s+on\\s+(?:whatsapp|whats app)\\s+(?:saying|that says)\\s+(.+)$""",
+            RegexOption.IGNORE_CASE
         ).find(text) ?: Regex(
-            """(?:whatsapp|whats app)\s+(?:message\s+)?(?:to\s+)?(\+?[\d][\d\s-]{6,18})\s+(?:saying|that says|message|bolo|likho)\s+(.+)"""
+            """(?:whatsapp|whats app)\\s+(?:message\\s+)?(?:to\\s+)?(\\+?[\\d][\\d\\s-]{6,18})\\s+(?:saying|that says|message|bolo|likho)\\s+(.+)""",
+            RegexOption.IGNORE_CASE
         ).find(text) ?: Regex(
-            """(?:whatsapp|whats app)\s+(?:par|pe)\s+(\+?[\d][\d\s-]{6,18})\s+(?:ko\s+)?(?:message|msg)\s+(?:bhejo|send karo|likho)\s+(.+)"""
+            """(?:whatsapp|whats app)\\s+(?:par|pe)\\s+(\\+?[\\d][\\d\\s-]{6,18})\\s+(?:ko\\s+)?(?:message|msg)\\s+(?:bhejo|send karo|likho)\\s+(.+)""",
+            RegexOption.IGNORE_CASE
         ).find(text) ?: Regex(
-            """(?:send|message)\s+(.+?)\s+on\s+(?:whatsapp|whats app)\s+(?:saying|that says)\s+(.+)"""
+            """(?:send|message)\\s+(.+?)\\s+on\\s+(?:whatsapp|whats app)\\s+(?:saying|that says)\\s+(.+)""",
+            RegexOption.IGNORE_CASE
         ).find(text) ?: return null
 
         val first = match.groupValues[1].trim()
@@ -87,7 +93,6 @@ object CommandParser {
         if (phone.length !in 11..15 || second.isBlank()) return null
         return UltronCommand.DraftWhatsAppMessage(phone, second)
     }
-
 
     private fun parseWhatsAppContact(rawText: String): UltronCommand.DraftWhatsAppToContact? {
         val cleaned = rawText.trim().replace(
