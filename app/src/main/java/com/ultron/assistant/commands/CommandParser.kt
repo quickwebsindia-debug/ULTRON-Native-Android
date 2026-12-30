@@ -27,8 +27,9 @@ object CommandParser {
         val text = normalize(rawText)
         if (text.isBlank()) return UltronCommand.Unknown(rawText)
 
-        parseWhatsAppContact(rawText)?.let { return it }
+        // Parse explicit international-number drafts first so the contact-name matcher cannot shadow them.
         parseWhatsAppDraft(text)?.let { return it }
+        parseWhatsAppContact(rawText)?.let { return it }
         parseTimer(text)?.let { return it }
         parseYouTubeSearch(text)?.let { return it }
         parseGoogleSearch(text)?.let { return it }
