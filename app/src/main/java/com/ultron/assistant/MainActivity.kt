@@ -226,7 +226,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
         val normalized = PhoneNumberUtils.normalizeNumber(rawNumber.orEmpty())
         val internationalNumber = when {
-            rawNumber.orEmpty().trim().startsWith("+") -> normalized
+            rawNumber.orEmpty().trim().startsWith("+") -> normalized.trimStart('+')
             normalized.length == 10 && Locale.getDefault().country.equals("IN", ignoreCase = true) -> "91$normalized"
             normalized.length in 11..15 -> normalized
             else -> ""
