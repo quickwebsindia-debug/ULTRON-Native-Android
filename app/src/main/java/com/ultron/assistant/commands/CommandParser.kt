@@ -72,6 +72,8 @@ object CommandParser {
     private fun parseWhatsAppDraft(text: String): UltronCommand.DraftWhatsAppMessage? {
         if (!Regex("""\b(whatsapp|whats app)\b""").containsMatchIn(text)) return null
         val match = Regex(
+            """^(?:send\s+)?message\s+(\+?\d[\d -]{6,18}?)\s+on\s+(?:whatsapp|whats app)\s+(?:saying|that says)\s+(.+)$"""
+        ).find(text) ?: Regex(
             """(?:whatsapp|whats app)\s+(?:message\s+)?(?:to\s+)?(\+?[\d][\d\s-]{6,18})\s+(?:saying|that says|message|bolo|likho)\s+(.+)"""
         ).find(text) ?: Regex(
             """(?:whatsapp|whats app)\s+(?:par|pe)\s+(\+?[\d][\d\s-]{6,18})\s+(?:ko\s+)?(?:message|msg)\s+(?:bhejo|send karo|likho)\s+(.+)"""
