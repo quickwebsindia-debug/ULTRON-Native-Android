@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         val hindiLocale = Locale("hi", "IN")
         val englishLocale = Locale("en", "IN")
         val targetLocale = if (message.any { it in '\u0900'..'\u097F' }) hindiLocale else englishLocale
-        if (tts?.isLanguageAvailable(targetLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED >= TextToSpeech.LANG_AVAILABLE) {
+        if ((tts?.isLanguageAvailable(targetLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED) >= TextToSpeech.LANG_AVAILABLE) {
             tts?.language = targetLocale
         }
         tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "ultron_reply")
