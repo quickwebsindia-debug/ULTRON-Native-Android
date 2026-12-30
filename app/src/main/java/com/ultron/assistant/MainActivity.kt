@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.opengl.GLSurfaceView
 import android.opengl.GLU
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import androidx.compose.ui.viewinterop.AndroidView
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -306,12 +307,21 @@ private fun HologramGlobe(modifier: Modifier = Modifier) {
                 private var pitch = -12f
                 private var zoom = 1f
                 private val globeRenderer = OrbitalGlobeRenderer()
+                private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    override fun onScale(detector: ScaleGestureDetector): Boolean {
+                        zoom = (zoom * detector.scaleFactor).coerceIn(.75f, 1.6f)
+                        queueEvent { globeRenderer.setRotation(yaw, pitch, zoom) }
+                        return true
+                    }
+                })
                 init {
                     setEGLContextClientVersion(2)
                     setRenderer(globeRenderer)
                     renderMode = RENDERMODE_CONTINUOUSLY
                 }
                 override fun onTouchEvent(event: MotionEvent): Boolean {
+                    scaleDetector.onTouchEvent(event)
+                    if (event.pointerCount > 1) return true
                     when (event.actionMasked) {
                         MotionEvent.ACTION_DOWN -> {
                             previousX = event.x
