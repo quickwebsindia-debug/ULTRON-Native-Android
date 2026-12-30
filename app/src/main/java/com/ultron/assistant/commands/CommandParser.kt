@@ -40,7 +40,7 @@ object CommandParser {
             else -> null
         }
         if (app != null && (
-            Regex("""\b(open|launch|start|khol|kholo|kholna|chalao|chalu karo|dikhao|mujhe)\b""").containsMatchIn(text) ||
+            listOf("open", "launch", "start", "khol", "kholo", "kholna", "chalao", "chalu karo", "dikhao", "mujhe", "खोलो", "खोल", "चालू करो", "दिखाओ").any { text.contains(it) } ||
             text in setOf("youtube", "you tube", "whatsapp", "whats app", "google", "chrome", "browser")
         )) return UltronCommand.OpenApp(app)
 
@@ -48,9 +48,9 @@ object CommandParser {
     }
 
     private fun parseTimer(text: String): UltronCommand.SetTimer? {
-        if (!Regex("""\b(timer|countdown|alarm|lagao|laga do|set)\b""").containsMatchIn(text)) return null
+        if (listOf("timer", "countdown", "alarm", "lagao", "laga do", "set", "टाइमर", "लगाओ").none { text.contains(it) }) return null
         val duration = Regex(
-            """(?:^|\\s)(\\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|ek|do|teen|char|chaar|paanch|panch|cheh|chhe|saat|aath|nau|das|gyarah|barah|pandrah|bees|tees|chaalis|pachaas|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|पंद्रह|बीस|तीस|चालीस|पचास)\\s*(hours?|hrs?|hr|ghante?|घंटे?|minutes?|mins?|min|मिनट|seconds?|secs?|sec|सेकंड)(?=\\s|$)"""
+            """(?:^|\s)(\\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|ek|do|teen|char|chaar|paanch|panch|cheh|chhe|saat|aath|nau|das|gyarah|barah|pandrah|bees|tees|chaalis|pachaas|एक|दो|तीन|चार|पांच|पाँच|छह|सात|आठ|नौ|दस|ग्यारह|बारह|पंद्रह|बीस|तीस|चालीस|पचास)\s*(hours?|hrs?|hr|ghante?|घंटे?|minutes?|mins?|min|मिनट|seconds?|secs?|sec|सेकंड)(?=\s|$)"""
         ).find(text) ?: return null
 
         val amountToken = duration.groupValues[1]
