@@ -113,7 +113,18 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 override fun onBufferReceived(buffer: ByteArray?) {}
                 override fun onEndOfSpeech() { onVoiceState?.invoke("PROCESSING VOICE") }
                 override fun onError(error: Int) {
-                    onVoiceState?.invoke("VOICE ERROR • TRY AGAIN")
+                    val message = when (error) {
+                        SpeechRecognizer.ERROR_AUDIO -> "MICROPHONE AUDIO ERROR"
+                        SpeechRecognizer.ERROR_CLIENT -> "VOICE SESSION INTERRUPTED"
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "MICROPHONE PERMISSION REQUIRED"
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "NETWORK UNAVAILABLE FOR SPEECH"
+                        SpeechRecognizer.ERROR_NO_MATCH -> "NO CLEAR SPEECH DETECTED"
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "VOICE SERVICE BUSY • TRY AGAIN"
+                        SpeechRecognizer.ERROR_SERVER -> "SPEECH SERVICE ERROR"
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "NO SPEECH • TAP MIC TO RETRY"
+                        else -> "VOICE ERROR • TAP MIC TO RETRY"
+                    }
+                    onVoiceState?.invoke(message)
                 }
                 override fun onResults(results: Bundle?) {
                     val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
@@ -130,9 +141,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             })
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                // Use the device's configured recognition language. Mixed Hindi/English
+                // accuracy is supplied by the installed recognition service, not assumed here.
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, Locale.getDefault().toLanguageTag())
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to ULTRON")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak a command")
             }
             onVoiceState?.invoke("STARTING MICROPHONE")
             speechRecognizer?.startListening(intent)
@@ -173,6 +188,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             tts?.language = targetLocale
         }
         tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "ultron_reply")
+    }
+
+    override fun onPause() {
+        // Mic is strictly foreground and user initiated. Never keep listening in background.
+        speechRecognizer?.cancel()
+        onVoiceState?.invoke("MICROPHONE OFF • APP NOT IN FOREGROUND")
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -224,7 +246,7 @@ private fun UltronHome(
                     title = if (selected == "VISUALS") "HOLOGRAM LAB" else "SYSTEM",
                     lines = if (selected == "VISUALS")
                         listOf("SCENE / ORBITAL", "RENDER / HOLOGRAPHIC", "3D ENGINE / PLANNED")
-                    else listOf("CORE / READY", "VOICE / ANDROID SPEECH", "AI / NOT CONNECTED"),
+                    else listOf("CORE / READY", "MIC / TAP TO ACTIVATE", "SCREEN / NOT ACCESSED"),
                     modifier = Modifier.weight(1f)
                 )
                 Box(Modifier.weight(1.45f).fillMaxHeight(), contentAlignment = Alignment.Center) {
@@ -235,7 +257,7 @@ private fun UltronHome(
                     title = if (selected == "VISUALS") "SCENE DATA" else "VOICE CONSOLE",
                     lines = if (selected == "VISUALS")
                         listOf("ORBIT / ACTIVE", "GRID / WIREFRAME", "TOUCH / ENABLED")
-                    else listOf(voiceStatus, transcript.take(72), "TAP MIC TO SPEAK"),
+                    else listOf(voiceStatus, transcript.take(72), "MIC ONLY WHEN TAPPED"),
                     modifier = Modifier.weight(1f)
                 )
             }
