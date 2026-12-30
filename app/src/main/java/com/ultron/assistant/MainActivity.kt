@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val Void = Color(0xFF030807)
 private val Panel = Color(0xCC071713)
