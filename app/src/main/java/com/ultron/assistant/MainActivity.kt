@@ -68,13 +68,10 @@ private fun UltronHome() {
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(
             Brush.radialGradient(
-                colors = listOf(Color(0xFF0A241C), Void),
-                center = Offset(constraints.maxWidth * 0.5f, constraints.maxHeight * 0.48f),
-                radius = constraints.maxWidth * 0.72f
+                colors = listOf(Color(0xFF0A241C), Void)
             )
         )
     ) {
-        val compact = maxWidth < 700.dp
         Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column {
