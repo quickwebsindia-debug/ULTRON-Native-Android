@@ -61,8 +61,8 @@ class CommandParserTest {
     @Test
     fun parsesWhatsAppMessagesByContactName() {
         assertEquals(
-            UltronCommand.DraftWhatsAppToContact("rahul", "kal 5 baje milna"),
-            CommandParser.parse("Rahul ko message bhejo kal 5 baje milna")
+            UltronCommand.DraftWhatsAppToContact("rahul", "Kal 5 baje milna, please!"),
+            CommandParser.parse("Rahul ko message bhejo: Kal 5 baje milna, please!")
         )
         assertEquals(
             UltronCommand.DraftWhatsAppToContact("mummy", "main ghar aa raha hoon"),
