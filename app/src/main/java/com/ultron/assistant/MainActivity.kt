@@ -305,9 +305,10 @@ private fun HologramGlobe(modifier: Modifier = Modifier) {
                 private var yaw = 0f
                 private var pitch = -12f
                 private var zoom = 1f
+                private val globeRenderer = OrbitalGlobeRenderer()
                 init {
                     setEGLContextClientVersion(2)
-                    setRenderer(OrbitalGlobeRenderer())
+                    setRenderer(globeRenderer)
                     renderMode = RENDERMODE_CONTINUOUSLY
                 }
                 override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -324,7 +325,7 @@ private fun HologramGlobe(modifier: Modifier = Modifier) {
                             pitch = (pitch + dy * 0.35f).coerceIn(-75f, 75f)
                             previousX = event.x
                             previousY = event.y
-                            queueEvent { (renderer as? OrbitalGlobeRenderer)?.setRotation(yaw, pitch, zoom) }
+                            queueEvent { globeRenderer.setRotation(yaw, pitch, zoom) }
                             return true
                         }
                         MotionEvent.ACTION_UP -> {
