@@ -51,6 +51,10 @@ class CommandParserTest {
             UltronCommand.DraftWhatsAppMessage("919876543210", "I am on my way"),
             CommandParser.parse("message 919876543210 on WhatsApp saying I am on my way")
         )
+        assertEquals(
+            UltronCommand.DraftWhatsAppMessage("919876543210", "I will call you"),
+            CommandParser.parse("WhatsApp par 919876543210 ko message bhejo I will call you")
+        )
     }
 
     @Test
