@@ -92,8 +92,11 @@ object CommandParser {
             ""
         ).trim()
         val patterns = listOf(
-            Regex("""^(.+?)\s+ko\s+(?:whatsapp\s+)?(?:message|msg)\s+(?:bhejo|bhej do|send karo|likho|karo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
-            Regex("""^(?:whatsapp\s+(?:par|pe)\s+)?(.+?)\s+ko\s+(?:ek\s+)?message\s+(?:bhejo|bhej do|send karo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
+            Regex("""^(.+?)\s+ko\s+(?:(?:yeh|ye|this)\s+)?(?:whatsapp\s+)?(?:message|msg)\s+(?:bhejo|bhej do|send karo|likho|karo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
+            Regex("""^(.+?)\s+ko\s+(?:व्हाट्सएप\s+(?:पर\s+)?)?(?:मैसेज|संदेश)\s+(?:भेजो|भेज दो|भेज दीजिए)\s*[:,-]?\s*(.+)$"""),
+            Regex("""^(.+?)\s+को\s+(?:येह?|यह|इस)\s+(?:मैसेज|संदेश)\s+(?:भेजो|भेज दो|भेज दीजिए)\s*[:,-]?\s*(.+)$""),
+            Regex("""^(?:whatsapp\s+(?:par|pe)\s+)?(.+?)\s+ko\s+(?:ek\s+)?(?:yeh\s+)?message\s+(?:bhejo|bhej do|send karo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
+            Regex("""^(.+?)\s+को\s+व्हाट्सएप\s+पर\s+(?:मैसेज|संदेश)\s+(?:भेजो|भेज दो)\s*[:,-]?\s*(.+)$"""),
             Regex("""^(?:send|bhejo)\s+(?:a\s+)?whatsapp\s+message\s+to\s+(.+?)\s+(?:saying|that says)\s+(.+)$""", RegexOption.IGNORE_CASE),
             Regex("""^(.+?)\s+ko\s+whatsapp\s+(?:bhejo|bhej do|message bhejo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
             Regex("""^(.+?)\s+ko\s+whatsapp\s+par\s+(?:message|msg)\s+(?:bhejo|bhej do|send karo)\s*[:,-]?\s*(.+)$""", RegexOption.IGNORE_CASE),
@@ -104,7 +107,7 @@ object CommandParser {
             val name = match.groupValues[1].trim().trim('"', '\'')
             val message = match.groupValues[2].trim().trim('"', '\'')
             if (name.isNotBlank() && message.isNotBlank() &&
-                name.length <= 80 && name.none { it.isDigit() }) {
+                name.length <= 80 && name.any { it.isLetter() }) {
                 return UltronCommand.DraftWhatsAppToContact(name.lowercase(Locale.ROOT), message)
             }
         }
