@@ -4,16 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.opengl.GLSurfaceView
-import android.opengl.GLU
-import android.view.MotionEvent
-import android.view.ScaleGestureDetector
-import androidx.compose.ui.viewinterop.AndroidView
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.FloatBuffer
-import javax.microedition.khronos.egl.EGLConfig
-import javax.microedition.khronos.opengles.GL10
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -41,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -49,8 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.sin
 
 private val Void = Color(0xFF030807)
 private val Panel = Color(0xCC071713)
@@ -326,172 +316,91 @@ private fun Reactor(selected: String, modifier: Modifier = Modifier, onListen: (
 
 @Composable
 private fun HologramGlobe(modifier: Modifier = Modifier) {
-    AndroidView(
-        modifier = modifier,
-        factory = { context ->
-            object : GLSurfaceView(context) {
-                private var previousX = 0f
-                private var previousY = 0f
-                private var yaw = 0f
-                private var pitch = -12f
-                private var zoom = 1f
-                private val globeRenderer = OrbitalGlobeRenderer()
-                private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                    override fun onScale(detector: ScaleGestureDetector): Boolean {
-                        zoom = (zoom * detector.scaleFactor).coerceIn(.75f, 1.6f)
-                        queueEvent { globeRenderer.setRotation(yaw, pitch, zoom) }
-                        return true
+    var yaw by remember { mutableFloatStateOf(0f) }
+    var pitch by remember { mutableFloatStateOf(-12f) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoomChange, _ ->
+                    yaw += pan.x * 0.45f
+                    pitch = (pitch + pan.y * 0.35f).coerceIn(-78f, 78f)
+                    zoom = (zoom * zoomChange).coerceIn(0.72f, 1.75f)
+                }
+            }
+        ) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val radius = size.minDimension * 0.34f * zoom
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x5530DDB0), Color(0x2220A980), Color.Transparent),
+                    center = center,
+                    radius = radius * 1.35f
+                ),
+                radius = radius * 1.35f,
+                center = center
+            )
+            drawCircle(Color(0x8830E8B0), radius, center, style = Stroke(1.4.dp.toPx()))
+
+            fun project(latitude: Double, longitude: Double): Pair<Offset, Float> {
+                val lat = Math.toRadians(latitude)
+                val lon = Math.toRadians(longitude)
+                val x0 = kotlin.math.cos(lat) * kotlin.math.sin(lon)
+                val y0 = kotlin.math.sin(lat)
+                val z0 = kotlin.math.cos(lat) * kotlin.math.cos(lon)
+                val yr = Math.toRadians(yaw.toDouble())
+                val pr = Math.toRadians(pitch.toDouble())
+                val x1 = x0 * kotlin.math.cos(yr) + z0 * kotlin.math.sin(yr)
+                val z1 = -x0 * kotlin.math.sin(yr) + z0 * kotlin.math.cos(yr)
+                val y2 = y0 * kotlin.math.cos(pr) - z1 * kotlin.math.sin(pr)
+                val z2 = y0 * kotlin.math.sin(pr) + z1 * kotlin.math.cos(pr)
+                return Offset(
+                    center.x + (x1 * radius).toFloat(),
+                    center.y - (y2 * radius).toFloat()
+                ) to z2.toFloat()
+            }
+
+            fun drawCurve(points: List<Pair<Offset, Float>>, alpha: Float) {
+                for (index in 0 until points.lastIndex) {
+                    val a = points[index]
+                    val b = points[index + 1]
+                    if (a.second > -0.025f && b.second > -0.025f) {
+                        val depthAlpha = ((a.second + b.second) * 0.5f).coerceIn(0f, 1f)
+                        drawLine(
+                            color = Color(0xFF45E9B5).copy(alpha = alpha * (0.25f + depthAlpha * 0.75f)),
+                            start = a.first,
+                            end = b.first,
+                            strokeWidth = if (alpha > 0.5f) 1.1.dp.toPx() else 0.75.dp.toPx()
+                        )
                     }
-                })
-                init {
-                    setEGLContextClientVersion(2)
-                    setRenderer(globeRenderer)
-                    renderMode = RENDERMODE_CONTINUOUSLY
-                }
-                override fun onTouchEvent(event: MotionEvent): Boolean {
-                    scaleDetector.onTouchEvent(event)
-                    if (event.pointerCount > 1) return true
-                    when (event.actionMasked) {
-                        MotionEvent.ACTION_DOWN -> {
-                            previousX = event.x
-                            previousY = event.y
-                            return true
-                        }
-                        MotionEvent.ACTION_MOVE -> {
-                            val dx = event.x - previousX
-                            val dy = event.y - previousY
-                            yaw += dx * 0.45f
-                            pitch = (pitch + dy * 0.35f).coerceIn(-75f, 75f)
-                            previousX = event.x
-                            previousY = event.y
-                            queueEvent { globeRenderer.setRotation(yaw, pitch, zoom) }
-                            return true
-                        }
-                        MotionEvent.ACTION_UP -> {
-                            performClick()
-                            return true
-                        }
-                    }
-                    return true
-                }
-                override fun performClick(): Boolean {
-                    super.performClick()
-                    return true
                 }
             }
-        },
-        update = { }
-    )
-}
 
-private class OrbitalGlobeRenderer : GLSurfaceView.Renderer {
-    @Volatile private var yaw = 0f
-    @Volatile private var pitch = -12f
-    @Volatile private var zoom = 1f
-    private val latitudeBuffers = ArrayList<FloatBuffer>()
-    private val longitudeBuffers = ArrayList<FloatBuffer>()
-
-    fun setRotation(yawValue: Float, pitchValue: Float, zoomValue: Float) {
-        yaw = yawValue
-        pitch = pitchValue
-        zoom = zoomValue
-    }
-
-    override fun onSurfaceCreated(gl: GL10, config: EGLConfig?) {
-        gl.glClearColor(0.008f, 0.025f, 0.020f, 1f)
-        gl.glEnable(GL10.GL_DEPTH_TEST)
-        gl.glEnable(GL10.GL_BLEND)
-        gl.glBlendFunc(GL10.GL_SRC_ALPHA, GL10.GL_ONE_MINUS_SRC_ALPHA)
-        gl.glLineWidth(1.35f)
-        buildGlobe()
-    }
-
-    private fun buildGlobe() {
-        latitudeBuffers.clear()
-        longitudeBuffers.clear()
-        val radius = 1.0
-        for (latStep in -75..75 step 15) {
-            val points = ArrayList<Float>()
-            val lat = Math.toRadians(latStep.toDouble())
-            for (i in 0..120) {
-                val lon = Math.toRadians(i * 3.0)
-                points.add((radius * kotlin.math.cos(lat) * kotlin.math.cos(lon)).toFloat())
-                points.add((radius * kotlin.math.sin(lat)).toFloat())
-                points.add((radius * kotlin.math.cos(lat) * kotlin.math.sin(lon)).toFloat())
+            for (latitude in -75..75 step 15) {
+                val points = (0..180 step 3).map { longitude ->
+                    project(latitude.toDouble(), longitude.toDouble())
+                }
+                drawCurve(points, if (latitude == 0) 0.82f else 0.48f)
             }
-            latitudeBuffers.add(toBuffer(points))
-        }
-        for (lonStep in 0 until 180 step 15) {
-            val points = ArrayList<Float>()
-            val lon = Math.toRadians(lonStep.toDouble())
-            for (i in 0..120) {
-                val lat = Math.toRadians(-90.0 + i * 1.5)
-                points.add((radius * kotlin.math.cos(lat) * kotlin.math.cos(lon)).toFloat())
-                points.add((radius * kotlin.math.sin(lat)).toFloat())
-                points.add((radius * kotlin.math.cos(lat) * kotlin.math.sin(lon)).toFloat())
+            for (longitude in 0 until 180 step 15) {
+                val points = (-90..90 step 2).map { latitude ->
+                    project(latitude.toDouble(), longitude.toDouble())
+                }
+                drawCurve(points, 0.58f)
             }
-            longitudeBuffers.add(toBuffer(points))
-        }
-    }
 
-    private fun toBuffer(values: List<Float>): FloatBuffer {
-        val bytes = ByteBuffer.allocateDirect(values.size * 4).order(ByteOrder.nativeOrder())
-        return bytes.asFloatBuffer().apply {
-            values.forEach { put(it) }
-            position(0)
+            val axis = radius * 1.18f
+            drawCircle(Color(0x5545E9B5), axis, center, style = Stroke(0.8.dp.toPx()))
+            drawCircle(Color(0xAA45E9B5), radius * 0.025f, center)
         }
-    }
-
-    override fun onSurfaceChanged(gl: GL10, width: Int, height: Int) {
-        gl.glViewport(0, 0, width, height)
-        gl.glMatrixMode(GL10.GL_PROJECTION)
-        gl.glLoadIdentity()
-        GLU.gluPerspective(gl, 42f, width.toFloat() / height.coerceAtLeast(1), 0.1f, 20f)
-    }
-
-    override fun onDrawFrame(gl: GL10) {
-        gl.glClear(GL10.GL_COLOR_BUFFER_BIT or GL10.GL_DEPTH_BUFFER_BIT)
-        gl.glMatrixMode(GL10.GL_MODELVIEW)
-        gl.glLoadIdentity()
-        gl.glTranslatef(0f, 0f, -3.25f / zoom.coerceIn(.75f, 1.6f))
-        gl.glRotatef(pitch, 1f, 0f, 0f)
-        gl.glRotatef(yaw, 0f, 1f, 0f)
-
-        gl.glColor4f(0.10f, 0.95f, 0.65f, 0.14f)
-        gl.glPointSize(2f)
-        latitudeBuffers.forEach { buffer ->
-            buffer.position(0)
-            gl.glVertexPointer(3, GL10.GL_FLOAT, 0, buffer)
-            gl.glEnableClientState(GL10.GL_VERTEX_ARRAY)
-            gl.glDrawArrays(GL10.GL_LINE_STRIP, 0, buffer.limit() / 3)
+        Column(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("ORBITAL WIREFRAME", color = Neon, fontSize = 9.sp, letterSpacing = 2.sp)
+            Text("DRAG TO ROTATE  •  PINCH TO ZOOM", color = Muted, fontSize = 7.sp, letterSpacing = 1.sp)
         }
-        gl.glColor4f(0.20f, 1.0f, 0.72f, 0.42f)
-        longitudeBuffers.forEach { buffer ->
-            buffer.position(0)
-            gl.glVertexPointer(3, GL10.GL_FLOAT, 0, buffer)
-            gl.glDrawArrays(GL10.GL_LINE_STRIP, 0, buffer.limit() / 3)
-        }
-        gl.glDisableClientState(GL10.GL_VERTEX_ARRAY)
-        gl.glPushMatrix()
-        gl.glScalef(1.16f, 1.16f, 1.16f)
-        gl.glColor4f(0.12f, 0.95f, 0.65f, 0.12f)
-        drawRing(gl)
-        gl.glPopMatrix()
-    }
-
-    private fun drawRing(gl: GL10) {
-        val points = ArrayList<Float>()
-        for (i in 0..180) {
-            val angle = Math.toRadians(i * 2.0)
-            points.add(kotlin.math.cos(angle).toFloat())
-            points.add(0f)
-            points.add(kotlin.math.sin(angle).toFloat())
-        }
-        val buffer = toBuffer(points)
-        gl.glVertexPointer(3, GL10.GL_FLOAT, 0, buffer)
-        gl.glEnableClientState(GL10.GL_VERTEX_ARRAY)
-        gl.glDrawArrays(GL10.GL_LINE_STRIP, 0, buffer.limit() / 3)
-        gl.glDisableClientState(GL10.GL_VERTEX_ARRAY)
     }
 }
 
